@@ -183,6 +183,18 @@ const forks = Object.freeze({
     return null;
   },
 
+  './packages/eslint-plugin-react-hooks/src/shared/FlowParser.js':
+    bundleType => {
+      switch (bundleType) {
+        case FB_WWW_DEV:
+        case FB_WWW_PROD:
+        case FB_WWW_PROFILING:
+          return './packages/eslint-plugin-react-hooks/src/shared/forks/FlowParser.www.js';
+        default:
+          return null;
+      }
+    },
+
   './packages/scheduler/src/SchedulerFeatureFlags.js': (
     bundleType,
     entry,

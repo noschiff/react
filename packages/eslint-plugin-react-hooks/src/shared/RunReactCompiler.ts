@@ -18,7 +18,7 @@ import BabelPluginReactCompiler, {
 } from 'babel-plugin-react-compiler';
 import type {SourceCode} from 'eslint';
 import type * as ESTree from 'estree';
-import * as HermesParser from 'hermes-parser';
+import {parse as parseFlow} from './FlowParser';
 import {isDeepStrictEqual} from 'util';
 import type {ParseResult} from '@babel/parser';
 import {
@@ -236,7 +236,7 @@ function runReactCompilerImpl({
     }
   } else {
     try {
-      babelAST = HermesParser.parse(sourceCode.text, {
+      babelAST = parseFlow(sourceCode.text, {
         babel: true,
         enableExperimentalComponentSyntax: true,
         sourceFilename: filename,

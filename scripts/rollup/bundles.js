@@ -1270,6 +1270,7 @@ const bundles = [
     preferBuiltins: true,
     externals: [
       '@babel/core',
+      'flow-parser',
       'hermes-parser',
       'zod',
       'zod/v4',
