@@ -10,6 +10,7 @@ import {CompilerError} from '..';
 import {
   BasicBlock,
   BlockId,
+  HIRFunction,
   Instruction,
   InstructionKind,
   InstructionValue,
@@ -1020,6 +1021,24 @@ export function terminalFallthrough(terminal: Terminal): BlockId | null {
   } else {
     return null;
   }
+}
+
+/*
+ * Returns true if the function has a `return` other than the implicit
+ * `return undefined` that ends a block body ('Void').
+ */
+export function hasNonVoidReturn(func: HIRFunction): boolean {
+  for (const [, block] of func.body.blocks) {
+    if (block.terminal.kind === 'return') {
+      if (
+        block.terminal.returnVariant === 'Explicit' ||
+        block.terminal.returnVariant === 'Implicit'
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /*
