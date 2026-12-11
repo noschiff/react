@@ -10,7 +10,13 @@ import {
   CompilerError,
   ErrorCategory,
 } from '../CompilerError';
-import {HIRFunction, IdentifierId, SourceLocation} from '../HIR';
+import {
+  FunctionExpression,
+  HIRFunction,
+  IdentifierId,
+  SourceLocation,
+} from '../HIR';
+import {hasNonVoidReturn} from '../HIR/visitors';
 import {Result} from '../Utils/Result';
 
 /**
@@ -22,6 +28,7 @@ export function validateStaticComponents(
 ): Result<void, CompilerError> {
   const error = new CompilerError();
   const knownDynamicComponents = new Map<IdentifierId, SourceLocation>();
+  const functionExpressions = new Map<IdentifierId, FunctionExpression>();
   for (const block of fn.body.blocks.values()) {
     phis: for (const phi of block.phis) {
       for (const operand of phi.operands.values()) {
@@ -35,10 +42,33 @@ export function validateStaticComponents(
     for (const instr of block.instructions) {
       const {lvalue, value} = instr;
       switch (value.kind) {
-        case 'FunctionExpression':
-        case 'NewExpression':
-        case 'MethodCall':
+        case 'FunctionExpression': {
+          functionExpressions.set(lvalue.identifier.id, value);
+          knownDynamicComponents.set(lvalue.identifier.id, value.loc);
+          break;
+        }
         case 'CallExpression': {
+          /*
+           * A function expression called where it is written that has no
+           * non-void return either throws or returns `undefined`, and neither
+           * is a component. JavaScript has no throw expression, so code that
+           * throws inside an expression wraps the `throw` in such an IIFE,
+           * e.g. `value ?? (() => { throw new Error(...); })()`.
+           */
+          const callee = functionExpressions.get(value.callee.identifier.id);
+          if (
+            callee !== undefined &&
+            !callee.loweredFunc.func.async &&
+            !callee.loweredFunc.func.generator &&
+            !hasNonVoidReturn(callee.loweredFunc.func)
+          ) {
+            break;
+          }
+          knownDynamicComponents.set(lvalue.identifier.id, value.loc);
+          break;
+        }
+        case 'NewExpression':
+        case 'MethodCall': {
           knownDynamicComponents.set(lvalue.identifier.id, value.loc);
           break;
         }
